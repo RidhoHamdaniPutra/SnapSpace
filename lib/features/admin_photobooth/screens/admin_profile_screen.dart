@@ -406,42 +406,60 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   }
 
   void _initializeOperatingHours() {
+    // Inisialisasi sementara untuk mencegah error, akan segera di-replace oleh data Firestore
     operatingHours = {
-      'Minggu': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Senin': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Selasa': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Rabu': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Kamis': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Jumat': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
-      'Sabtu': {'isOpen': true, 'open': '00:00', 'close': '00:00'},
+      'Minggu': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Senin': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Selasa': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Rabu': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Kamis': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Jumat': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
+      'Sabtu': {'isOpen': false, 'open': '09:00', 'close': '17:00'},
     };
   }
 
   void _loadOperatingHours(Map<String, dynamic>? data) {
     if (data == null) return;
     final hours = data['operatingHours'] as Map<String, dynamic>?;
-    if (hours != null) {
-      bool hasChanges = false;
-      hours.forEach((day, schedule) {
-        if (schedule is Map<String, dynamic> &&
-            operatingHours.containsKey(day)) {
-          final newData = {
-            'isOpen': schedule['isOpen'] as bool? ?? true,
-            'open': schedule['open'] as String? ?? '00:00',
-            'close': schedule['close'] as String? ?? '00:00',
-          };
-          // Periksa apakah data berubah
-          if (operatingHours[day] != newData) {
-            operatingHours[day] = newData;
-            hasChanges = true;
+
+    // Jika ada data jam operasional di Firestore, gunakan langsung
+    if (hours != null && hours.isNotEmpty) {
+      final newOperatingHours = <String, Map<String, dynamic>>{};
+      for (final day in dayNames) {
+        if (hours.containsKey(day)) {
+          final schedule = hours[day];
+          if (schedule is Map) {
+            newOperatingHours[day] = {
+              'isOpen': schedule['isOpen'] as bool? ?? true,
+              'open': schedule['open'] as String? ?? '09:00',
+              'close': schedule['close'] as String? ?? '17:00',
+            };
+          } else {
+            // Fallback jika format tidak sesuai
+            newOperatingHours[day] = {
+              'isOpen': day != 'Minggu',
+              'open': '09:00',
+              'close': '17:00',
+            };
           }
+        } else {
+          // Fallback jika hari ini tidak ada di Firestore
+          newOperatingHours[day] = {
+            'isOpen': day != 'Minggu',
+            'open': '09:00',
+            'close': '17:00',
+          };
         }
-      });
-      // Hanya panggil setState jika ada perubahan aktual
-      if (hasChanges && mounted) {
-        setState(() {});
+      }
+
+      // Replace seluruh operatingHours dengan data dari Firestore
+      if (mounted) {
+        setState(() {
+          operatingHours = newOperatingHours;
+        });
       }
     }
+    // Jika tidak ada data di Firestore, biarkan default dari _initializeOperatingHours
   }
 
   Future<void> _selectTime(String day, String timeType) async {

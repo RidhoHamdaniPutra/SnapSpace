@@ -235,6 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final currentData = currentSnap.data() ?? <String, dynamic>{};
 
       String? newPhotoUrl = photoUrl;
+      bool photoChanged = false;
       if (_pickedXFile != null) {
         final url = await _uploadImageFromPicker(_pickedXFile!);
         if (url == null) {
@@ -247,6 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return;
         }
         newPhotoUrl = url;
+        photoChanged = true;
       }
 
       final enteredName = nameController.text.trim();
@@ -260,6 +262,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final effectiveEmail = enteredEmail.isNotEmpty
           ? enteredEmail
           : (currentData['email'] as String?) ?? user!.email ?? '';
+
+      // Deteksi perubahan
+      final currentName = (currentData['name'] as String?) ?? '';
+      final currentEmail = (currentData['email'] as String?) ?? '';
+      final currentPhotoUrl = (currentData['photoUrl'] as String?) ?? '';
+
+      final nameChanged = effectiveName != currentName;
+      final emailChanged = effectiveEmail != currentEmail;
+      final photoUrlChanged = (newPhotoUrl ?? '') != currentPhotoUrl;
+
+      final hasChanges =
+          nameChanged || emailChanged || photoUrlChanged || photoChanged;
+
+      if (!hasChanges) {
+        if (mounted) {
+          setState(() {
+            isEditing = false;
+            _imageFile = null;
+            _pickedXFile = null;
+          });
+
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text("Tidak ada perubahan")));
+        }
+        return;
+      }
 
       final updateData = <String, dynamic>{
         'uid': user!.uid,

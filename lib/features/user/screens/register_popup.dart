@@ -118,7 +118,7 @@ class _RegisterPopupState extends State<RegisterPopup> {
 
       // Save into separate collections depending on role:
       // - customers: regular users/customers
-      // - admin_photobooths: photobooth admin applicants (requires verification)
+      // - photobooth_admins: photobooth admin applicants (requires verification)
       final userDoc = {
         'uid': user.uid,
         'name': _nameController.text.trim(),
@@ -140,7 +140,7 @@ class _RegisterPopupState extends State<RegisterPopup> {
       }
 
       final collectionName = roleValue == 'photobooth_admin'
-          ? 'admin_photobooths'
+          ? 'photobooth_admins'
           : 'customers';
       await FirebaseFirestore.instance
           .collection(collectionName)
@@ -158,7 +158,7 @@ class _RegisterPopupState extends State<RegisterPopup> {
           context,
           MaterialPageRoute(
             builder: (_) => WaitingForVerificationScreen(
-              collectionName: 'admin_photobooths',
+              collectionName: 'photobooth_admins',
             ),
           ),
         );
